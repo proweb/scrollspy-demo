@@ -390,11 +390,14 @@ nav a:target-current {
   const supports = CSS.supports('scroll-target-group: auto');
 
   const nav = document.querySelector('nav');
-  /* если строка навигации не помещает все ссылки, центрируем активную,
-     чтобы она не скрывалась за краем полосы (в первую очередь на мобильных) */
+  /* если строка навигации не помещает все ссылки, центрируем активную.
+     Двигаем саму ленту через scrollLeft, а не scrollIntoView: на мобильных
+     Chrome scrollIntoView при inline-центрировании дёргает вертикальную
+     прокрутку документа, и липкая полоса уезжает под верхний край вьюпорта */
   const centerActive = link => {
     if (link && nav.scrollWidth > nav.clientWidth) {
-      link.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      const left = link.offsetLeft + link.offsetWidth / 2 - nav.clientWidth / 2;
+      nav.scrollTo({ left, behavior: 'smooth' });
     }
   };
 
