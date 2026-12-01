@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scrollspy на чистом CSS — демо</title>
+<style>
+  :root{
+    --bg:#f6f8fb; --panel:#ffffff; --text:#171c26; --muted:#5a6474;
+    --accent:#0b62e4; --accent-soft:#e8f0fe; --border:#e3e8f0;
+    --code-bg:#0f1522; --code-text:#dce4f5; --nav-w:250px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.65;
+  }
+  .layout{display:flex; max-width:1180px; margin:0 auto;}
+
+  /* ===== Навигация (scrollspy-контейнер) ===== */
+  nav{
+    position:sticky; top:0; align-self:flex-start;
+    width:var(--nav-w); height:100vh; overflow-y:auto;
+    padding:32px 20px 32px 28px; border-right:1px solid var(--border);
+    /* ОБЯЗАТЕЛЬНО: контейнер маркеров включает группировку целей */
+    scroll-target-group: auto;
+  }
+  nav .toc-title{
+    font-size:.75rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--muted); margin:0 0 14px;
+  }
+  nav a{
+    display:block; padding:7px 10px; margin:2px 0;
+    border-left:3px solid transparent; border-radius:0 8px 8px 0;
+    color:var(--muted); text-decoration:none; font-size:.95rem;
+    transition:color .15s, background .15s;
+  }
+  nav a:hover{color:var(--text); background:var(--panel);}
+  /* ОБЯЗАТЕЛЬНО: :target-current подсвечивает ссылку, чья цель в кадре.
+     Селектор :is(...) объединяет нативный псевдокласс и fallback-класс
+     в ОДНОМ правиле — отдельные правила с незнакомым псевдоклассом
+     отбрасываются целиком в старых браузерах. */
+  nav a:is(:target-current, .target-current){
+    color:var(--accent); background:var(--accent-soft);
+    border-left-color:var(--accent); font-weight:600;
+  }
+  .support-badge{
+    margin-top:26px; padding:10px 12px; font-size:.8rem; border-radius:10px;
+    background:var(--panel); border:1px solid var(--border); color:var(--muted);
+  }
+  .support-badge strong{display:block; color:var(--text); margin-bottom:2px;}
+  .support-badge .dot{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px;}
+  .support-badge .dot.ok{background:#189a52;}
+  .support-badge .dot.fallback{background:#d98a06;}
+
+  /* ===== Контент ===== */
+  main{flex:1; min-width:0; padding:48px 40px 120px;}
+  header h1{font-size:2rem; margin:0 0 10px; letter-spacing:-.01em;}
+  header .lede{color:var(--muted); font-size:1.08rem; margin:0 0 8px; max-width:60ch;}
+  main section{
+    margin:0 0 56px; padding-top:8px;
+    scroll-margin-top:16px; /* якорный отступ для мобильных (top-нав) */
+  }
+  main section:focus{outline:none;}
+  main h2{
+    font-size:1.35rem; margin:0 0 14px; padding-top:14px;
+    border-top:1px solid var(--border);
+  }
+  main section:first-of-type h2{border-top:none; padding-top:0;}
+  p{margin:0 0 14px; max-width:72ch;}
+  code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.86em; background:#edf1f7; border:1px solid var(--border);
+    border-radius:5px; padding:1px 5px;
+  }
+  pre{
+    background:var(--code-bg); color:var(--code-text);
+    padding:16px 18px; border-radius:12px; overflow-x:auto;
+    font-size:.85rem; line-height:1.55; margin:0 0 18px;
+  }
+  pre code{background:none; border:none; padding:0; color:inherit; font-size:inherit;}
+  ul,ol{margin:0 0 16px; padding-left:24px; max-width:72ch;}
+  li{margin:6px 0;}
+  .card{
+    background:var(--panel); border:1px solid var(--border); border-radius:12px;
+    padding:16px 18px; margin:0 0 18px; max-width:72ch;
+  }
+  .card h3{margin:0 0 8px; font-size:1rem;}
+  .card p{margin:0; color:var(--muted); font-size:.93rem;}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin:0 0 18px;}
+  .grid .card{margin:0;}
+  table{border-collapse:collapse; width:100%; max-width:72ch; font-size:.92rem; margin:0 0 18px;}
+  th,td{border:1px solid var(--border); padding:8px 12px; text-align:left; vertical-align:top;}
+  th{background:var(--panel);}
+  .ok{color:#189a52; font-weight:600;}
+  .no{color:#c0392b; font-weight:600;}
+  footer{color:var(--muted); font-size:.85rem; border-top:1px solid var(--border); padding-top:20px;}
+  footer a{color:var(--accent);}
+
+  /* ===== Мобильная раскладка: нав сверху, горизонтальная ===== */
+  @media (max-width: 860px){
+    .layout{flex-direction:column;}
+    nav{
+      position:sticky; top:0; width:100%; height:auto; overflow:visible;
+      display:flex; align-items:center; gap:4px;
+      padding:10px 12px; background:rgba(246,248,251,.92);
+      backdrop-filter:blur(8px);
+      border-right:none; border-bottom:1px solid var(--border); z-index:10;
+      overflow-x:auto;
+    }
+    nav .toc-title{display:none;}
+    nav a{white-space:nowrap; border-left:none; border-bottom:3px solid transparent; border-radius:8px 8px 0 0;}
+    nav a:is(:target-current, .target-current){border-bottom-color:var(--accent);}
+    .support-badge{margin:0 0 0 10px; padding:6px 10px; border:none; background:none;}
+    .support-badge strong{display:inline; margin:0 6px 0 2px;}
+    main{padding:28px 20px 80px;}
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <nav aria-label="Содержание страницы">
+    <p class="toc-title">Содержание</p>
+    <a href="#intro" aria-current="false">Введение</a>
+    <a href="#how" aria-current="false">Как это работает</a>
+    <a href="#css" aria-current="false">Обязательный CSS</a>
+    <a href="#a11y" aria-current="false">Доступность</a>
+    <a href="#fallback" aria-current="false">Fallback</a>
+    <a href="#practice" aria-current="false">Лучшие практики</a>
+    <div class="support-badge" id="supportBadge">
+      <span class="dot" id="supportDot"></span><strong id="supportTitle">Проверка…</strong>
+      <span id="supportText"></span>
+    </div>
+  </nav>
+
+  <main>
+    <header>
+      <h1>Scrollspy на чистом CSS</h1>
+      <p class="lede">
+        Демо по туториалу
+        <a href="https://developer.chrome.com/docs/modern-web-guidance/guides/ui-components/scrollspy">Chrome Dev</a>:
+        навигация сама подсвечивает раздел, который сейчас в кадре,
+        без IntersectionObserver-трекера — через
+        <code>scroll-target-group</code> и <code>:target-current</code>.
+        Прокрутите страницу и смотрите, как бегает активная ссылка в оглавлении слева.
+      </p>
+    </header>
+
+    <section id="intro" tabindex="-1">
+      <h2>Введение</h2>
+      <p>
+        Scrollspy (подсветка текущей секции) — классический паттерн для длинных документов:
+        одностраничники с навигацией по якорям и статьи с оглавлением. Раньше за активную
+        ссылку отвечал JavaScript: <code>IntersectionObserver</code> наблюдал секции и
+        вешал классы на ссылки.
+      </p>
+      <p>
+        Современный CSS делает то же нативно: браузер сам знает, какая секция «текущая»,
+        и раскрывает это псевдоклассом <code>:target-current</code> на ссылках,
+        чьи <code>href="#…"</code> совпадают с <code>id</code> секций. JavaScript остаётся
+        только для доступности — зеркалить состояние в <code>aria-current</code>.
+      </p>
+      <div class="grid">
+        <div class="card">
+          <h3>Одностраничники</h3>
+          <p>Навигация ведёт не на разные URL, а к секциям одной страницы. Активный пункт подсказывает, где вы.</p>
+        </div>
+        <div class="card">
+          <h3>Длинный контент</h3>
+          <p>Оглавление сбоку от articles, гайдов и документации отслеживает прогресс чтения.</p>
+        </div>
+        <div class="card">
+          <h3>Минимум JS</h3>
+          <p>Отслеживание — в движке браузера, а не в вашем бандле. JS только синхронизирует aria.</p>
+        </div>
+      </div>
+      <p>
+        У этой страницы ровно такая структура: закреплённое оглавление слева
+        (на мобильных — горизонтальная полоса сверху) и шесть секций справа.
+        Секций достаточно много, чтобы при прокрутке в кадре была одна или две —
+        так scrollspy определяет текущую цель однозначнее всего.
+      </p>
+    </section>
+
+    <section id="how" tabindex="-1">
+      <h2>Как это работает</h2>
+      <p>Три условия, и браузер берёт отслеживание на себя:</p>
+      <ol>
+        <li>
+          <strong>Якорные ссылки.</strong> Навигация состоит из
+          <code>&lt;a href="#id"&gt;</code>, указывающих на секции той же страницы.
+          Каждый <code>id</code> уникален и совпадает с фрагментом ссылки.
+        </li>
+        <li>
+          <strong>Группировка целей.</strong> На контейнер ссылок применяется
+          <code>scroll-target-group: auto</code>. Браузер начинает рассматривать
+          эти ссылки как «маркеры», чьи цели он отслеживает в прокручиваемом контейнере.
+        </li>
+        <li>
+          <strong>Псевдокласс.</strong> Ссылка, цель которой сейчас видна, получает
+          <code>:target-current</code> — его и стилизуем.
+        </li>
+      </ol>
+      <p>
+        На этой странице прокручиваемый контейнер — <code>&lt;body&gt;</code>, поэтому
+        дополнительные <code>role</code>/<code>tabindex</code> на контейнере не нужны
+        (они потребовались бы, если бы прокручивалась, например, внутренняя колонка).
+      </p>
+      <table>
+        <tr><th>Элемент</th><th>Атрибут / свойство</th><th>Зачем</th></tr>
+        <tr><td><code>nav</code></td><td><code>scroll-target-group: auto</code></td><td>включает отслеживание фрагмент-ссылок</td></tr>
+        <tr><td><code>nav a</code></td><td><code>href="#секция"</code></td><td>маркер: цель, за которой следим</td></tr>
+        <tr><td><code>section</code></td><td><code>id</code> + <code>tabindex="-1"</code></td><td>уникальная цель, способная принять фокус</td></tr>
+      </table>
+    </section>
+
+    <section id="css" tabindex="-1">
+      <h2>Обязательный CSS</h2>
+      <p>Всего два правила. В демо они расширены, но ядро такое:</p>
+      <pre><code>/* Контейнер маркеров ОБЯЗАН включать группировку */
+nav {
+  scroll-target-group: auto;
+}
+
+/* Подсветка ссылки, чья цель в кадре */
+nav a:target-current {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}</code></pre>
+      <p>
+        Важная тонкость для совместимости: правило, где <code>:target-current</code>
+        идёт в паре с fallback-классом, пишут одним селектором через <code>:is()</code>:
+      </p>
+      <pre><code>nav a:is(:target-current, .target-current) {
+  color: var(--accent);
+  font-weight: 600;
+  border-left-color: var(--accent);
+}</code></pre>
+      <p>
+        Нельзя писать <code>nav a:target-current, nav a.target-current</code> отдельным
+        правилом с запятой: в старых браузерах неузнанный псевдокласс делает
+        <em>всё</em> правило невалидным, и подсветка пропадает и в новой, и в старой части.
+      </p>
+      <p>
+        И ещё: активное состояние здесь не «только цветом» — есть жирность,
+        подложка и левая планка. Это требование к доступности при цветовой слепоте.
+      </p>
+    </section>
+
+    <section id="a11y" tabindex="-1">
+      <h2>Доступность</h2>
+      <p>
+        Визуальная подсветка через <code>:target-current</code> скрыта от скринридеров —
+        это чистый CSS. Поэтому скрипт зеркалит состояние в
+        <code>aria-current</code>: при загрузке страницы и после остановки прокрутки
+        (<code>scrollend</code>) у активной ссылки ставится <code>aria-current="true"</code>,
+        у остальных — <code>"false"</code>.
+      </p>
+      <pre><code>if (CSS.supports('scroll-target-group: auto')) {
+  const syncAriaCurrent = () =&gt; {
+    const currentLink = document.querySelector('nav a:target-current');
+    document.querySelectorAll('nav a').forEach(link =&gt; {
+      link.setAttribute('aria-current',
+        link === currentLink ? 'true' : 'false');
+    });
+  };
+  syncAriaCurrent();
+  document.addEventListener('scrollend', syncAriaCurrent);
+}</code></pre>
+      <p>
+        Второй момент: у каждой секции есть <code>tabindex="-1"</code>. После перехода
+        по якорю секция принимает фокус, и пользователь с клавиатуры может сразу
+        листать контент, а не «потеряться» в навигации. В демо вы это проверите:
+        кликните ссылку в оглавлении, затем Tab/стрелки — фокус будет внутри секции.
+      </p>
+      <div class="card">
+        <h3>Чек-лист a11y scrollspy</h3>
+        <p>
+          1) <code>aria-current</code> синхронизирован со визуальным состоянием.
+          2) Цели принимают фокус (<code>tabindex="-1"</code>).
+          3) Состояние не кодируется только цветом.
+          4) Если прокручивается не <code>body</code>, контейнер имеет
+          <code>tabindex="0"</code>, доступное имя и роль.
+        </p>
+      </div>
+    </section>
+
+    <section id="fallback" tabindex="-1">
+      <h2>Fallback для старых браузеров</h2>
+      <p>
+        Где <code>scroll-target-group</code> не поддержан, включается классический
+        <code>IntersectionObserver</code>: центральная полоса вьюпорта
+        (<code>rootMargin: -50% 0 0 -50%</code>) режет страницу пополам,
+        и секция, пересекающая середину, считается текущей.
+      </p>
+      <pre><code>if (!CSS.supports('scroll-target-group: auto')) {
+  const observer = new IntersectionObserver((entries) =&gt; {
+    entries.forEach(entry =&gt; {
+      if (entry.isIntersecting) {
+        const id = entry.target.getAttribute('id');
+        navLinks.forEach(link =&gt; {
+          const isActive = link.getAttribute('href') === `#${id}`;
+          link.classList.toggle('target-current', isActive);
+          link.setAttribute('aria-current', isActive);
+        });
+      }
+    });
+  }, { rootMargin: '-50% 0px -50% 0px', threshold: 0 });
+
+  sections.forEach(section =&gt; observer.observe(section));
+}</code></pre>
+      <p>
+        Fallback вешает класс <code>.target-current</code> — тот самый, что объединён
+        с псевдоклассом в правиле <code>:is()</code>. Поэтому стили работают
+        одинаково в обоих режимах, а переключаться между ними не нужно.
+      </p>
+      <div class="card">
+        <h3>Режим, в котором вы читаете это прямо сейчас</h3>
+        <p id="liveMode">Определяется в бейдже в оглавлении: нативный CSS или fallback.</p>
+      </div>
+    </section>
+
+    <section id="practice" tabindex="-1">
+      <h2>Лучшие практики</h2>
+      <ul>
+        <li>
+          <strong>Делайте секции достаточно высокими.</strong>
+          Scrollspy однозначен, когда в кадре одна-две секции. Если экран вмещает
+          половину из десяти коротких, «текущая» будет скакать.
+        </li>
+        <li>
+          <strong>Группируйте только навигационные ссылки.</strong>
+          <code>scroll-target-group: auto</code> ставится на выделенный контейнер
+          оглавления, а не на весь <code>body</code> с его случайными якорями.
+        </li>
+        <li>
+          <strong>Совпадение id и href — обязательно.</strong>
+          Маркер без цели бесполезен, цель без маркера не подсветится.
+        </li>
+        <li>
+          <strong>Зеркальте состояние в aria-current.</strong>
+          Это обязательное требование: визуальный псевдокласс скринридер не видит.
+        </li>
+        <li>
+          <strong>Не полагайтесь на один цвет.</strong>
+          Добавьте вес, подчёркивание или маркер — как в этом демо (планка + фон + жирность).
+        </li>
+      </ul>
+      <div class="card">
+        <h3>Итог</h3>
+        <p>
+          Нативный scrollspy — это два CSS-свойства, пара атрибутов на секциях
+          и десяток строк JS для доступности. Всё остальное — за движком браузера.
+        </p>
+      </div>
+      <footer>
+        Страница-демо собрана по туториалу
+        <a href="https://developer.chrome.com/docs/modern-web-guidance/guides/ui-components/scrollspy">
+          developer.chrome.com — Scrollspy</a>.
+        Одна разметка, ноль зависимостей, деплой через GitHub Pages.
+      </footer>
+    </section>
+  </main>
+</div>
+
+<script type="module">
+  const navLinks = Array.from(document.querySelectorAll('nav a'));
+  const sections = Array.from(document.querySelectorAll('main section'));
+  const dot = document.getElementById('supportDot');
+  const title = document.getElementById('supportTitle');
+  const text = document.getElementById('supportText');
+  const liveMode = document.getElementById('liveMode');
+  const supports = CSS.supports('scroll-target-group: auto');
+
+  if (supports) {
+    dot.classList.add('ok');
+    title.textContent = 'Нативный scrollspy';
+    text.textContent = 'Подсветка идёт через scroll-target-group + :target-current.';
+    liveMode.textContent = 'Нативный режим: :target-current обновляет ссылку в процессе прокрутки, а aria-current догоняет его по событию scrollend.';
+
+    const syncAriaCurrent = () => {
+      const currentLink = document.querySelector('nav a:target-current');
+      navLinks.forEach(link => {
+        link.setAttribute('aria-current', link === currentLink ? 'true' : 'false');
+      });
+    };
+    syncAriaCurrent();
+    document.addEventListener('scrollend', syncAriaCurrent);
+  } else {
+    dot.classList.add('fallback');
+    title.textContent = 'Fallback: IntersectionObserver';
+    text.textContent = 'Браузер не знает scroll-target-group, работает JS-наблюдатель.';
+    liveMode.textContent = 'Fallback-режим: IntersectionObserver следит за серединой вьюпорта и вешает класс .target-current.';
+
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        const id = entry.target.getAttribute('id');
+        navLinks.forEach(link => {
+          const isActive = link.getAttribute('href') === '#' + id;
+          link.classList.toggle('target-current', isActive);
+          link.setAttribute('aria-current', String(isActive));
+        });
+      });
+    }, { rootMargin: '-50% 0px -50% 0px', threshold: 0 });
+
+    sections.forEach(section => observer.observe(section));
+  }
+</script>
+</body>
+</html>
