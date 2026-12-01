@@ -471,50 +471,5 @@ nav a:target-current {
     sections.forEach(section => observer.observe(section));
   }
 </script>
-
-<!-- ВРЕМЕННЫЙ отладочный блок: убрать после диагностики мобильного сдвига -->
-<style>
-  #debugChip{
-    position:fixed; left:10px; bottom:10px; z-index:99;
-    font:10px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    background:rgba(15,21,34,.92); color:#dce4f5;
-    padding:8px 10px; border-radius:10px; pointer-events:none;
-    white-space:pre; max-width:60vw;
-  }
-  #debugChip .dbg-ua{color:#8fa3c8;}
-</style>
-<div id="debugChip"></div>
-<script type="module">
-  const dbg = document.getElementById('debugChip');
-  const navEl = document.querySelector('nav');
-  const scEl = document.querySelector('.nav-scroll');
-  let badCount = 0;
-  function dbgUpdate() {
-    const nr = navEl.getBoundingClientRect();
-    const sr = scEl.getBoundingClientRect();
-    const cur = document.querySelector('nav a:target-current, nav a.target-current');
-    const lr = cur ? cur.getBoundingClientRect() : null;
-    const vv = window.visualViewport;
-    const cs = getComputedStyle(navEl);
-    const lines = [
-      `nav  t=${nr.top.toFixed(1)} h=${nr.height.toFixed(1)}`,
-      `scr  t=${sr.top.toFixed(1)} h=${sr.height.toFixed(1)} sl=${scEl.scrollLeft.toFixed(0)}`,
-      lr ? `lnk  t=${lr.top.toFixed(1)} h=${lr.height.toFixed(1)}` : 'lnk  (нет активной)',
-      `y=${window.scrollY.toFixed(0)} st=${document.scrollingElement.scrollTop.toFixed(0)}`,
-      `vv  off=${vv ? vv.offsetTop.toFixed(1) : '?'} h=${vv ? vv.height.toFixed(0) : '?'}`,
-      `dpr=${window.devicePixelRatio} w=${window.innerWidth} pos=${cs.position} ov=${cs.overflowX}/${cs.overflowY}`,
-      `badFrames=${badCount}`,
-    ];
-    dbg.textContent = lines.join('\n');
-    const bad = nr.top < -0.5 || sr.top < -0.5 || (lr && lr.top < -0.5);
-    if (bad) badCount++;
-    dbg.style.background = bad ? 'rgba(178,28,28,.94)' : 'rgba(15,21,34,.92)';
-  }
-  document.addEventListener('scroll', () => requestAnimationFrame(dbgUpdate), { passive: true });
-  window.addEventListener('resize', dbgUpdate);
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', dbgUpdate);
-  setInterval(dbgUpdate, 400);
-  dbgUpdate();
-</script>
 </body>
 </html>
