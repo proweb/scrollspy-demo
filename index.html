@@ -24,7 +24,10 @@
     position:sticky; top:0; align-self:flex-start;
     width:var(--nav-w); height:100vh; overflow-y:auto;
     padding:32px 20px 32px 28px; border-right:1px solid var(--border);
-    /* ОБЯЗАТЕЛЬНО: контейнер маркеров включает группировку целей */
+  }
+  /* ОБЯЗАТЕЛЬНО: контейнер маркеров (ссылок) включает группировку целей.
+     Маркеры лежат во вложенном .nav-scroll, поэтому свойство ставится на него */
+  .nav-scroll{
     scroll-target-group: auto;
   }
   nav .toc-title{
@@ -102,16 +105,21 @@
   /* ===== Мобильная раскладка: нав сверху, горизонтальная ===== */
   @media (max-width: 860px){
     .layout{flex-direction:column;}
+    /* Липкий элемент держим «скучным»: без overflow, mask и filter.
+       Горизонтальная прокрутка уходит во внутренний .nav-scroll —
+       тогда sticky-полоса не является скролл-контейнером, и на Android
+       Chrome её контент не сдвигается относительно рамки при прокрутке.
+       Скролл-индикатор: тонкий скроллбар внутреннего контейнера. */
     nav{
-      position:sticky; top:0; width:100%; height:auto;
-      display:flex; align-items:stretch; gap:4px;
-      padding:8px 12px; background:#f6f8fb;
+      position:sticky; top:0; width:100%;
+      height:auto; overflow:visible;
+      padding:0; background:#f6f8fb;
       border-right:none; border-bottom:1px solid var(--border); z-index:10;
-      overflow-x:auto;
-      /* затухание на правом крае подсказывает, что полоса прокручивается;
-         backdrop-filter здесь быть не должен: он ломает position:fixed у чипа */
-      -webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 32px),transparent 100%);
-      mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 32px),transparent 100%);
+    }
+    .nav-scroll{
+      display:flex; align-items:stretch; gap:4px;
+      padding:8px 12px; overflow-x:auto;
+      scrollbar-width:thin;
     }
     nav .toc-title{display:none;}
     nav a{white-space:nowrap; border-left:none; border-bottom:3px solid transparent; border-radius:8px 8px 0 0; display:flex; align-items:center;}
@@ -138,12 +146,14 @@
 
   <nav aria-label="Содержание страницы">
     <p class="toc-title">Содержание</p>
-    <a href="#intro" aria-current="false">Введение</a>
-    <a href="#how" aria-current="false">Как это работает</a>
-    <a href="#css" aria-current="false">Обязательный CSS</a>
-    <a href="#a11y" aria-current="false">Доступность</a>
-    <a href="#fallback" aria-current="false">Fallback</a>
-    <a href="#practice" aria-current="false">Лучшие практики</a>
+    <div class="nav-scroll">
+      <a href="#intro" aria-current="false">Введение</a>
+      <a href="#how" aria-current="false">Как это работает</a>
+      <a href="#css" aria-current="false">Обязательный CSS</a>
+      <a href="#a11y" aria-current="false">Доступность</a>
+      <a href="#fallback" aria-current="false">Fallback</a>
+      <a href="#practice" aria-current="false">Лучшие практики</a>
+    </div>
     <div class="support-badge" id="supportBadge">
       <span class="dot" id="supportDot"></span><strong id="supportTitle">Проверка…</strong>
       <span id="supportText"></span>
@@ -389,16 +399,18 @@ nav a:target-current {
   const liveMode = document.getElementById('liveMode');
   const supports = CSS.supports('scroll-target-group: auto');
 
-  const nav = document.querySelector('nav');
+  const scroller = document.querySelector('.nav-scroll');
   /* если строка навигации не помещает все ссылки, центрируем активную.
-     Двигаем саму ленту через scrollLeft, а не scrollIntoView: на мобильных
-     Chrome scrollIntoView при inline-центрировании дёргает вертикальную
-     прокрутку документа, и липкая полоса уезжает под верхний край вьюпорта */
+     Двигаем внутренний скроллер rect-математикой, а не scrollIntoView
+     (на мобильных Chrome он дёргает вертикальную прокрутку документа)
+     и не через offsetLeft (offsetParent у ссылок — сам sticky nav) */
   const centerActive = link => {
-    if (link && nav.scrollWidth > nav.clientWidth) {
-      const left = link.offsetLeft + link.offsetWidth / 2 - nav.clientWidth / 2;
-      nav.scrollTo({ left, behavior: 'smooth' });
-    }
+    if (!link) return;
+    if (scroller.scrollWidth <= scroller.clientWidth) return;
+    const lr = link.getBoundingClientRect();
+    const sr = scroller.getBoundingClientRect();
+    const left = scroller.scrollLeft + (lr.left - sr.left) + lr.width / 2 - scroller.clientWidth / 2;
+    scroller.scrollTo({ left, behavior: 'smooth' });
   };
 
   if (supports) {
