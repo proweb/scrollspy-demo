@@ -393,6 +393,23 @@ nav a:target-current {
 <script type="module">
   const navLinks = Array.from(document.querySelectorAll('nav a'));
   const sections = Array.from(document.querySelectorAll('main section'));
+
+  /* На Android Chrome (edge-to-edge) layout-вьюпорт начинается ВЫШЕ видимой
+     области: его верх скрывается под статус-баром и свёрнутой адресной
+     строкой (visualViewport.offsetTop > 0). Липкая полоса с top:0 в таком
+     случае на столько же уезжает под статус-бар и виден только её низ.
+     Припираем полосу к верху ВИДИМОГО вьюпорта и следим за его смещением:
+     на десктопе и браузерах без такого поведения offsetTop = 0, top = 0. */
+  const navEl = document.querySelector('nav');
+  const vv = window.visualViewport;
+  const syncNavTop = () => {
+    navEl.style.top = ((vv && vv.offsetTop) || 0) + 'px';
+  };
+  if (vv) {
+    vv.addEventListener('resize', syncNavTop);
+    vv.addEventListener('scroll', syncNavTop);
+  }
+  syncNavTop();
   const dot = document.getElementById('supportDot');
   const title = document.getElementById('supportTitle');
   const text = document.getElementById('supportText');
