@@ -394,22 +394,37 @@ nav a:target-current {
   const navLinks = Array.from(document.querySelectorAll('nav a'));
   const sections = Array.from(document.querySelectorAll('main section'));
 
-  /* На Android Chrome (edge-to-edge) layout-вьюпорт начинается ВЫШЕ видимой
-     области: его верх скрывается под статус-баром и свёрнутой адресной
-     строкой (visualViewport.offsetTop > 0). Липкая полоса с top:0 в таком
-     случае на столько же уезжает под статус-бар и виден только её низ.
-     Припираем полосу к верху ВИДИМОГО вьюпорта и следим за его смещением:
-     на десктопе и браузерах без такого поведения offsetTop = 0, top = 0. */
+  /* На Android Chrome (edge-to-edge) верх layout-вьюпорта скрыт под
+     статус-баром (visualViewport.offsetTop > 0): sticky-полоса с top:0
+     оказывается под ним. Двигать полосу вслед за ТЕКУЩИМ vv.offsetTop
+     нельзя: во время скролла браузер анимирует это смещение, и полоса
+     едет вверх-вниз на каждом пролистывании. Поэтому полосу держим на
+     top:0 (физический верх экрана), а скрытую зону компенсируем отступом
+     внутри полосы: padding-top = максимум vv.offsetTop за время жизни
+     страницы (не убываем его, чтобы полоса никогда не ехала). Ссылки
+     неподвижны, а когда статус-бар тускнеет, над ними виден лишь фон
+     самой полосы. На десктопе и без edge-to-edge offsetTop = 0, отступ 0. */
   const navEl = document.querySelector('nav');
   const vv = window.visualViewport;
-  const syncNavTop = () => {
-    navEl.style.top = ((vv && vv.offsetTop) || 0) + 'px';
+  const mqMobile = matchMedia('(max-width: 860px)');
+  let topPad = 0;
+  const syncNavPad = () => {
+    if (!mqMobile.matches) {
+      if (topPad) { topPad = 0; navEl.style.paddingTop = ''; }
+      return;
+    }
+    const off = (vv && vv.offsetTop) || 0;
+    if (off > topPad) {
+      topPad = off;
+      navEl.style.paddingTop = topPad + 'px';
+    }
   };
   if (vv) {
-    vv.addEventListener('resize', syncNavTop);
-    vv.addEventListener('scroll', syncNavTop);
+    vv.addEventListener('resize', syncNavPad);
+    vv.addEventListener('scroll', syncNavPad);
   }
-  syncNavTop();
+  mqMobile.addEventListener('change', syncNavPad);
+  syncNavPad();
   const dot = document.getElementById('supportDot');
   const title = document.getElementById('supportTitle');
   const text = document.getElementById('supportText');
