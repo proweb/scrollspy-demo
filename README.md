@@ -7,3 +7,4 @@
 - [Оригинальный туториал на Chrome Dev](https://developer.chrome.com/docs/modern-web-guidance/guides/ui-components/scrollspy).
 
 - [Демо на основе кода репозитория](https://proweb.github.io/scrollspy-demo/)
+- [Поддержка в браузерах - CanIuse](https://caniuse.com/?search=scroll-target-group)
